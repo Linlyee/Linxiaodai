@@ -7,9 +7,8 @@
 ---
 
 **Project:** Linxiaodai
-**Updated:** 2026-08-19
-**Category:** Consumer Food Discovery / AI Ordering
-**Design Dials:** Variance 6/10 (Editorial / Modern) | Motion 4/10 (Purposeful) | Density 5/10 (Comfortable)
+**Generated:** 2026-09-01 21:58:54
+**Category:** Food Delivery / On-Demand
 
 ---
 
@@ -19,34 +18,38 @@
 
 | Role | Hex | CSS Variable |
 |------|-----|--------------|
-| Primary | `#173F36` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#E7EFEA` | `--color-secondary` |
-| Accent/CTA | `#BF4B36` | `--color-accent` |
-| Background | `#F7F8F4` | `--color-background` |
-| Foreground | `#17352F` | `--color-foreground` |
-| Muted | `#F0F3EF` | `--color-muted` |
-| Border | `#DFE5DF` | `--color-border` |
-| Destructive | `#B42318` | `--color-destructive` |
-| Ring | `#BF4B36` | `--color-ring` |
+| Primary | `#EA580C` | `--color-primary` |
+| On Primary | `#000000` | `--color-on-primary` |
+| Secondary | `#F97316` | `--color-secondary` |
+| On Secondary | `#000000` | `--color-on-secondary` |
+| Accent/CTA | `#2563EB` | `--color-accent` |
+| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
+| Background | `#FFF7ED` | `--color-background` |
+| Foreground | `#0F172A` | `--color-foreground` |
+| Card | `#FFFFFF` | `--color-card` |
+| Card Foreground | `#0F172A` | `--color-card-foreground` |
+| Muted | `#FDF4F0` | `--color-muted` |
+| Muted Foreground | `#475569` | `--color-muted-foreground` |
+| Border | `#FCEAE1` | `--color-border` |
+| Destructive | `#DC2626` | `--color-destructive` |
+| On Destructive | `#FFFFFF` | `--color-on-destructive` |
+| Ring | `#EA580C` | `--color-ring` |
 
-**Color Notes:** Deep forest communicates trust and calm; restrained coral is reserved for appetite and primary actions. Warm paper surfaces create an editorial food-magazine feel without sacrificing contrast.
+**Color Notes:** Appetizing orange + trust blue
 
 ### Typography
 
-- **Heading Font:** Georgia / Songti SC (local-first editorial serif)
-- **Body Font:** Inter / PingFang SC (system-first product UI)
-- **Data Font:** JetBrains Mono / ui-monospace for prices and status labels
-- **Mood:** warm, trustworthy, editorial, calm, consumer-first
+- **Heading Font:** Playfair Display SC
+- **Body Font:** Karla
+- **Mood:** restaurant, menu, culinary, elegant, foodie, hospitality
+- **Google Fonts:** [Playfair Display SC + Karla](https://fonts.googleapis.com/css2?family=Karla:wght@300;400;500;600;700&family=Playfair+Display+SC:wght@400;700&display=swap)
 
 **CSS Import:**
 ```css
-/* Local-first stack avoids render blocking and preserves Chinese legibility. */
+@import url('https://fonts.googleapis.com/css2?family=Karla:wght@300;400;500;600;700&family=Playfair+Display+SC:wght@400;700&display=swap');
 ```
 
 ### Spacing Variables
-
-*Density: 6/10 — Standard*
 
 | Token | Value | Usage |
 |-------|-------|-------|
@@ -76,7 +79,7 @@
 ```css
 /* Primary Button */
 .btn-primary {
-  background: #BF4B36;
+  background: #2563EB;
   color: white;
   padding: 12px 24px;
   border-radius: 8px;
@@ -93,8 +96,8 @@
 /* Secondary Button */
 .btn-secondary {
   background: transparent;
-  color: #173F36;
-  border: 1px solid #DFE5DF;
+  color: #EA580C;
+  border: 2px solid #EA580C;
   padding: 12px 24px;
   border-radius: 8px;
   font-weight: 600;
@@ -107,7 +110,7 @@
 
 ```css
 .card {
-  background: #FFFFFF;
+  background: #FFF7ED;
   border-radius: 12px;
   padding: 24px;
   box-shadow: var(--shadow-md);
@@ -133,9 +136,9 @@
 }
 
 .input:focus {
-  border-color: #BF4B36;
+  border-color: #EA580C;
   outline: none;
-  box-shadow: 0 0 0 3px #BF4B3624;
+  box-shadow: 0 0 0 3px #EA580C20;
 }
 ```
 
@@ -161,44 +164,28 @@
 
 ## Style Guidelines
 
-**Style:** Warm Editorial Flat Design
+**Style:** Vibrant & Block-based
 
-**Keywords:** editorial serif, warm paper, forest green, coral CTA, restrained depth, product-first, calm confidence
+**Keywords:** Bold, energetic, playful, block layout, geometric shapes, high color contrast, duotone, modern, energetic
 
-**Best For:** Consumer food search, AI-assisted decisions, mobile ordering and delivery tracking
+**Best For:** Startups, creative agencies, gaming, social media, youth-focused, entertainment, consumer
 
-**Key Effects:** One subtle shadow scale, tonal surfaces, 160–240ms state transitions, Lucide outline icons, no decorative blur
+**Key Effects:** Large sections (48px+ gaps), animated patterns, bold hover (color shift), scroll-snap, large type (32px+), 200-300ms
 
 ### Page Pattern
 
-**Pattern Name:** Search-First Consumer Marketplace
+**Pattern Name:** Hero-Centric Design
 
-- **Conversion Strategy:** Natural-language search is the hero CTA. Recommendations expose product, payable price, sales, ETA and source freshness before any merchant detail.
-- **CTA Placement:** One clear primary action per recommendation: add the product. Channel redirect is secondary.
-- **Core Flow:** 1. State intent, 2. Compare product-first results, 3. Add to cart, 4. Confirm address/payment, 5. Track fulfillment.
-
----
-
-## Motion
-
-**Scroll Reveal** (Subtle) — Trigger: scroll (viewport enter) | Duration: 300-400ms | Easing: `power1.out`
-
-```js
-gsap.from(el, { opacity: 0, y: 12, duration: 0.35, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' } });
-```
-
-**Framework notes:** Requires the ScrollTrigger plugin registered once via gsap.registerPlugin(ScrollTrigger)
-
-- ✅ Keep the y offset small (8-16px) so it reads as a fade, not a slide
-- ❌ Don't reveal below-the-fold content needed for SEO/crawlers as invisible-by-default without a no-JS fallback
-- ⚡ toggleActions 'play none none reverse' avoids re-triggering on every scroll direction change
+- **Conversion Strategy:** One primary CTA. Let the hero dominate the initial viewport without hiding the next content cue. Use a static hero and non-pulsing CTA when reduced motion is requested; provide video controls. Pause hero media offscreen/hidden and keep the final hero message and CTA static under reduced motion.
+- **CTA Placement:** Hero dominant (center/bottom) + Sticky nav CTA
+- **Section Order:** Full-bleed Hero (headline + visual) > Single value prop strip > Key benefit or proof > Primary CTA
 
 ---
 
 ## Anti-Patterns (Do NOT Use)
 
-- ❌ Low-quality imagery
-- ❌ Outdated hours
+- ❌ Muted colors
+- ❌ Low energy
 
 ### Additional Forbidden Patterns
 

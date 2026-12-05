@@ -24,6 +24,9 @@
 # local runtime
 /logs
 /backend/*.db
+/backend/*.db-shm
+/backend/*.db-wal
+/backend/.meituan_profile/
 /.venv
 __pycache__/
 *.py[cod]

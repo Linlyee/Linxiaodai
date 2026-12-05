@@ -30,10 +30,17 @@ export function RecommendationCard({
           <span className="w-6 h-6 bg-[#FF6A3D] text-white text-xs rounded-full flex items-center justify-center font-bold">
             {index + 1}
           </span>
-          <h3 className="font-bold text-gray-800">{restaurant.name}</h3>
-          <span className="text-yellow-500 text-sm">⭐{restaurant.rating}</span>
+          <h3 className="font-bold text-gray-800 flex items-center gap-1 flex-wrap">
+            <span>{restaurant.name}</span>
+            {recommendation.provider?.badge && (
+              <span className="bg-[#FFD000] text-black text-[10px] px-1.5 py-0.5 rounded-sm font-medium whitespace-nowrap">
+                {recommendation.provider.badge}
+              </span>
+            )}
+          </h3>
+          <span className="text-yellow-500 text-sm whitespace-nowrap">⭐{restaurant.rating}</span>
         </div>
-        <span className="text-xs text-gray-400">约{estimatedDeliveryTime}分钟</span>
+        <span className="text-xs text-gray-400 whitespace-nowrap ml-2">约{estimatedDeliveryTime}分钟</span>
       </div>
 
       {/* Menu Items */}
@@ -87,12 +94,21 @@ export function RecommendationCard({
         >
           加入购物车
         </button>
-        <button
-          onClick={() => setCartOpen(true)}
-          className="px-4 py-2 border border-[#F0E4DA] text-sm text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
-        >
-          查看购物车
-        </button>
+        {recommendation.provider?.deeplink ? (
+          <a
+            href={recommendation.provider.deeplink}
+            className="flex-1 py-2 border border-[#FFD000] bg-[#FFFBE6] text-[#FF9000] text-center text-sm font-medium rounded-lg hover:bg-[#FFF2B2] transition-colors flex items-center justify-center"
+          >
+            去美团点单
+          </a>
+        ) : (
+          <button
+            onClick={() => setCartOpen(true)}
+            className="px-4 py-2 border border-[#F0E4DA] text-sm text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            查看购物车
+          </button>
+        )}
       </div>
     </div>
   );

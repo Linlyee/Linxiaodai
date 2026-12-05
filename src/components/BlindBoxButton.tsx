@@ -17,7 +17,7 @@ export function BlindBoxButton() {
     <button
       onClick={handleClick}
       disabled={isAnimating}
-      className={`flex-shrink-0 px-4 py-3 bg-gradient-to-br from-yellow-400 to-orange-400 text-white font-bold rounded-xl hover:from-yellow-500 hover:to-orange-500 transition-all text-sm shadow-md hover:shadow-lg disabled:opacity-50 ${
+      className={`flex-shrink-0 px-4 py-3 bg-gradient-to-br from-yellow-400 to-orange-400 text-white font-bold rounded-xl hover:from-yellow-500 hover:to-orange-500 transition-[background-color,box-shadow,opacity] text-sm shadow-md hover:shadow-lg disabled:opacity-50 ${
         isAnimating ? 'animate-blind-box' : ''
       }`}
       title="外卖盲盒"

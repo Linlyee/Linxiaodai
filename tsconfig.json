@@ -21,6 +21,8 @@
     "src/App.tsx",
     "src/api.ts",
     "src/types/**/*.ts",
+    "src/ui/**/*.ts",
+    "src/ui/**/*.tsx",
     "src/**/*.d.ts",
     "vite.config.ts"
   ],
