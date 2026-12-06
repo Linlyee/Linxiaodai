@@ -31,6 +31,19 @@ export const API_HEALTH_EVENT = 'linxiaodai:api-health';
 export const AUTH_EXPIRED_EVENT = 'linxiaodai:auth-expired';
 export type ApiHealthDetail = { state: 'online' | 'offline' | 'degraded'; message?: string };
 
+/**
+ * 是否运行在 GitHub Pages 等纯静态公开体验模式（浏览器内演示后端，零依赖服务器）。
+ * 若显式配置了 VITE_API_BASE_URL 或处于本地开发环境，则始终直连真实 FastAPI 后端。
+ */
+export function isStaticDemoMode(): boolean {
+  if (apiBaseUrl) return false;
+  if (import.meta.env.VITE_STATIC_DEMO === 'true') return true;
+  if (typeof window !== 'undefined' && window.location?.hostname?.endsWith('.github.io')) {
+    return true;
+  }
+  return false;
+}
+
 function broadcastApiHealth(detail: ApiHealthDetail) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<ApiHealthDetail>(API_HEALTH_EVENT, { detail }));
 }
@@ -374,6 +387,21 @@ async function request<T>(path: string, options: RequestInit = {}, timeoutMs = 1
 
   if (externalSignal?.aborted) {
     throw new DOMException('The operation was aborted.', 'AbortError');
+  }
+
+  if (isStaticDemoMode()) {
+    const { handleStaticDemoRequest } = await import('./demoBackend');
+    try {
+      const data = await handleStaticDemoRequest<T>(path, options);
+      broadcastApiHealth({ state: 'online' });
+      return data;
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 401 && !path.split('?')[0].startsWith('/api/auth/')) {
+        broadcastAuthExpired();
+      }
+      throw err;
+    }
   }
 
   const pathname = path.split('?')[0];

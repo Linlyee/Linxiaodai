@@ -3,6 +3,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import { SPRING_DELIGHT, SPRING_SNAPPY } from './motion';
 import { useHasHover } from './primitives';
 
+const ASSET_BASE = import.meta.env.BASE_URL || '/';
+
 /**
  * Custom living brand mark: 「饭团小呆」 3D warm-porcelain collectible mascot icon.
  */
@@ -20,9 +22,9 @@ export function BrandLogoMark({ size = 38 }: { size?: number }) {
       className="relative flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-amber-500 shadow-[0_8px_18px_-6px_rgba(234,88,12,0.48)] ring-1 ring-inset ring-white/35 select-none"
     >
       <picture className="h-full w-full">
-        <source srcSet="/brand/linxiaodai-mascot.webp" type="image/webp" />
+        <source srcSet={`${ASSET_BASE}brand/linxiaodai-mascot.webp`} type="image/webp" />
         <img
-          src="/brand/linxiaodai-mascot.png"
+          src={`${ASSET_BASE}brand/linxiaodai-mascot.png`}
           alt="林小呆"
           width={size}
           height={size}
@@ -71,9 +73,9 @@ export function BlindBoxIllustration({ opening = false }: { opening?: boolean })
         className="pointer-events-none absolute inset-1.5 rounded-full bg-gradient-to-tr from-orange-300/60 via-amber-200/70 to-rose-200/40 blur-xl"
       />
       <picture className="relative z-10 h-full w-full">
-        <source srcSet="/brand/blindbox-hero.webp" type="image/webp" />
+        <source srcSet={`${ASSET_BASE}brand/blindbox-hero.webp`} type="image/webp" />
         <img
-          src="/brand/blindbox-hero.png"
+          src={`${ASSET_BASE}brand/blindbox-hero.png`}
           alt="林小呆外卖盲盒"
           draggable={false}
           className="h-full w-full object-contain drop-shadow-[0_12px_20px_rgba(194,65,12,0.24)]"

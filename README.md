@@ -8,6 +8,12 @@
 *An AI-Powered Value-First Food Ordering Assistant — Smarter Savings, Real Nearby Menus, Zero Decision Fatigue.*
 
 <p>
+  <a href="https://linlyee.github.io/Linxiaodai/">
+    <img src="https://img.shields.io/badge/🌐_在线公开体验-GitHub_Pages-EA580C?style=for-the-badge" alt="Live Demo on GitHub Pages" />
+  </a>
+</p>
+
+<p>
   <img src="https://img.shields.io/badge/React-19.2-EA580C?style=flat-square&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5.x-C2410C?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Vite-8.2-D97706?style=flat-square&logo=vite&logoColor=white" alt="Vite 8" />
@@ -17,6 +23,7 @@
 </p>
 
 <p>
+  <a href="https://linlyee.github.io/Linxiaodai/"><b>🚀 立即在线体验</b></a> •
   <a href="#-为什么做林小呆">产品理念</a> •
   <a href="#-五大极致省钱闭环">核心闭环</a> •
   <a href="#-功能版图一览">功能版图</a> •
@@ -155,6 +162,12 @@ flowchart LR
 ---
 
 ## 🚀 快速开始
+
+### 🌐 在线直接体验（无需安装）
+
+直接打开 GitHub Pages 公开体验链接：**https://linlyee.github.io/Linxiaodai/**
+
+> 内置纯浏览器端演示省钱引擎（10 家精选多品类门店 · 50 道含多规格菜品 · 临期神券急救 · AI 问餐 · 模拟付款五阶段履约 · 省钱战绩账本，数据保存在本地浏览器 `localStorage`）。如需扫码直连真实美团同步你身边的真店与神券，请使用下方本地启动方式。
 
 ### 方式一：Windows 一键启动（最省心）
 

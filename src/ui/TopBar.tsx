@@ -11,6 +11,7 @@ import {
   Store,
 } from 'lucide-react';
 import type { MeituanOpenTarget, Order } from '../types';
+import { isStaticDemoMode } from '../api';
 import { formatMoney } from './constants';
 import { LiveOrderPill } from './LiveOrderPill';
 import type { MainView } from './Sidebar';
@@ -180,37 +181,52 @@ export function TopBar({
 
         {/* Right: Meituan Bridge Status + Guide + Orders + Live Cart Island */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <TactileButton
-            type="button"
-            data-tour="meituan-ai-btn"
-            onClick={() => {
-              if (!meituanLoggedIn && onOpenMeituanAuth) {
-                onOpenMeituanAuth();
-              } else {
-                onOpenDrawer('decision');
-              }
-            }}
-            aria-label={meituanLoggedIn ? '已连接美团账号，点击管理' : '连接美团账号看附近真店'}
-            title={meituanLoggedIn ? '管理美团账号与点餐偏好' : '一键连接美团账号'}
-            className={`hit-expand inline-flex min-h-[38px] items-center gap-1 rounded-full border px-2 py-1.5 text-xs font-semibold shadow-2xs transition-colors sm:min-h-[40px] sm:gap-1.5 sm:px-3 ${
-              meituanLoggedIn
-                ? 'border-emerald-200 bg-emerald-50/90 text-emerald-800 hover:bg-emerald-100/80'
-                : 'border-amber-300/80 bg-amber-50/90 text-amber-950 hover:bg-amber-100/80'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 shrink-0 rounded-full ${
-                meituanLoggedIn ? 'bg-emerald-600' : 'bg-amber-600'
-              }`}
-            />
-            {meituanLoggedIn ? (
+          {isStaticDemoMode() ? (
+            <TactileButton
+              type="button"
+              data-tour="meituan-ai-btn"
+              onClick={() => onOpenDrawer('decision')}
+              aria-label="GitHub Pages 在线体验版，点击查看偏好与省钱设置"
+              title="GitHub Pages 在线体验模式（数据保存在本地浏览器），本地克隆运行可直连真实美团"
+              className="hit-expand inline-flex min-h-[38px] items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/90 px-2 py-1.5 text-xs font-semibold text-emerald-800 shadow-2xs transition-colors hover:bg-emerald-100/80 sm:min-h-[40px] sm:gap-1.5 sm:px-3"
+            >
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-600" />
               <Store size={14} aria-hidden="true" className="shrink-0" />
-            ) : (
-              <Link2 size={14} aria-hidden="true" className="shrink-0" />
-            )}
-            <span className="hidden lg:inline">{meituanLoggedIn ? '已连美团' : '连接美团'}</span>
-          </TactileButton>
+              <span className="hidden lg:inline">在线体验</span>
+            </TactileButton>
+          ) : (
+            <TactileButton
+              type="button"
+              data-tour="meituan-ai-btn"
+              onClick={() => {
+                if (!meituanLoggedIn && onOpenMeituanAuth) {
+                  onOpenMeituanAuth();
+                } else {
+                  onOpenDrawer('decision');
+                }
+              }}
+              aria-label={meituanLoggedIn ? '已连接美团账号，点击管理' : '连接美团账号看附近真店'}
+              title={meituanLoggedIn ? '管理美团账号与点餐偏好' : '一键连接美团账号'}
+              className={`hit-expand inline-flex min-h-[38px] items-center gap-1 rounded-full border px-2 py-1.5 text-xs font-semibold shadow-2xs transition-colors sm:min-h-[40px] sm:gap-1.5 sm:px-3 ${
+                meituanLoggedIn
+                  ? 'border-emerald-200 bg-emerald-50/90 text-emerald-800 hover:bg-emerald-100/80'
+                  : 'border-amber-300/80 bg-amber-50/90 text-amber-950 hover:bg-amber-100/80'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  meituanLoggedIn ? 'bg-emerald-600' : 'bg-amber-600'
+                }`}
+              />
+              {meituanLoggedIn ? (
+                <Store size={14} aria-hidden="true" className="shrink-0" />
+              ) : (
+                <Link2 size={14} aria-hidden="true" className="shrink-0" />
+              )}
+              <span className="hidden lg:inline">{meituanLoggedIn ? '已连美团' : '连接美团'}</span>
+            </TactileButton>
+          )}
 
           {onOpenGuide && (
             <TactileButton
