@@ -215,7 +215,7 @@ export function RecommendationOverview({
                   </div>
 
                   <div className="flex flex-col">
-                    <dt className="text-[10px] font-medium text-slate-500">神券满减省</dt>
+                    <dt className="text-[10px] font-medium text-slate-500">神券满减</dt>
                     <dd className="mt-0.5 flex items-center gap-0.5 text-xs leading-tight font-bold">
                       {totalSave > 0 ? (
                         <span className="inline-flex items-center gap-0.5 text-rose-700">

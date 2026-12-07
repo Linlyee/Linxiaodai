@@ -785,7 +785,10 @@ export function BentoLaunchpad({
                 </div>
                 <button
                   type="button"
-                  onClick={dismissGuide}
+                  onClick={() => {
+                    dismissGuide();
+                    onOpenMarketplace?.();
+                  }}
                   className="pressable rounded-full px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 >
                   先逛演示门店

@@ -101,9 +101,18 @@ export function OrdersDrawerContent({
     note: string,
   ) => Promise<void>;
 }) {
-  const activeOrders = orders.filter(order => !['completed', 'cancelled'].includes(order.status));
-  const completedOrders = orders.filter(order => order.status === 'completed');
-  const realOrders = orders.filter(isRealSyncedOrder);
+  const uniqueOrders = useMemo(() => {
+    const seen = new Set<string>();
+    return orders.filter(order => {
+      if (seen.has(order.id)) return false;
+      seen.add(order.id);
+      return true;
+    });
+  }, [orders]);
+
+  const activeOrders = uniqueOrders.filter(order => !['completed', 'cancelled'].includes(order.status));
+  const completedOrders = uniqueOrders.filter(order => order.status === 'completed');
+  const realOrders = uniqueOrders.filter(isRealSyncedOrder);
   const availableShopIdSet = useMemo(() => {
     if (!availableShopIds) return null;
     return availableShopIds instanceof Set ? availableShopIds : new Set(availableShopIds);
@@ -115,14 +124,14 @@ export function OrdersDrawerContent({
   const [openingVerify, setOpeningVerify] = useState(false);
   const reduced = useReducedMotion();
 
-  const prevOrderIdsRef = useRef<Set<string>>(new Set(orders.map(o => o.id)));
+  const prevOrderIdsRef = useRef<Set<string>>(new Set(uniqueOrders.map(o => o.id)));
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Auto-switch filter to 'all' when newly synced/loaded orders aren't in 'active'
   useEffect(() => {
     const prevIds = prevOrderIdsRef.current;
-    const newlyAdded = orders.filter(o => !prevIds.has(o.id));
-    prevOrderIdsRef.current = new Set(orders.map(o => o.id));
+    const newlyAdded = uniqueOrders.filter(o => !prevIds.has(o.id));
+    prevOrderIdsRef.current = new Set(uniqueOrders.map(o => o.id));
     if (
       newlyAdded.length > 0 &&
       filter === 'active' &&
@@ -130,7 +139,7 @@ export function OrdersDrawerContent({
     ) {
       setFilter('all');
     }
-  }, [orders, filter]);
+  }, [uniqueOrders, filter]);
 
   useEffect(() => {
     if (filter === 'meituan' && realOrders.length === 0) {
@@ -140,7 +149,7 @@ export function OrdersDrawerContent({
 
   const filterTabs: Array<{ id: OrderFilter; label: string; count: number }> = [
     { id: 'active', label: '进行中', count: activeOrders.length },
-    { id: 'all', label: '全部', count: orders.length },
+    { id: 'all', label: '全部', count: uniqueOrders.length },
     { id: 'completed', label: '已完成', count: completedOrders.length },
     ...(realOrders.length > 0
       ? [{ id: 'meituan' as const, label: '美团真单', count: realOrders.length }]
@@ -154,7 +163,7 @@ export function OrdersDrawerContent({
         ? completedOrders
         : filter === 'meituan'
           ? realOrders
-          : orders;
+          : uniqueOrders;
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const idx = filterTabs.findIndex(tab => tab.id === filter);

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { handleStaticDemoRequest } from '../demoBackend';
 import type {
   BlindBoxOpenResult,
+  ChatMessage,
   CheckoutQuote,
+  ExtractedRequirements,
   HomeShowcaseResponse,
   Order,
   SavingsSummary,
@@ -66,5 +68,53 @@ describe('Static GitHub Pages demo backend', () => {
 
     const summary = await handleStaticDemoRequest<SavingsSummary>('/api/user/savings-summary');
     expect(summary.totalSaved).toBeGreaterThan(0);
+  });
+
+  it('extracts deliveryTimeLimit, avoids sub-min-order addon items, and keeps quote/order prices aligned', async () => {
+    const chatRes = await handleStaticDemoRequest<{
+      conversationId: string;
+      message: ChatMessage;
+      extractedRequirements: ExtractedRequirements;
+    }>('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message: '20块以内不辣半小时内送到', resetRequirements: true }),
+    });
+
+    expect(chatRes.extractedRequirements.deliveryTimeLimit).toBe(30);
+    expect(chatRes.extractedRequirements.budget?.max).toBe(20);
+    expect(chatRes.extractedRequirements.spiceLevel).toBe('none');
+
+    const recs = chatRes.message.recommendations || [];
+    expect(recs.length).toBeGreaterThanOrEqual(3);
+    for (const rec of recs) {
+      expect(rec.pricing?.meetsMinOrder).toBe(true);
+      expect(rec.menuItems[0]?.name).not.toBe('现磨冰豆浆');
+    }
+
+    const top = recs[0];
+    const cartItems = top.menuItems.map((mi, idx) => ({
+      id: `cart-${idx}`,
+      restaurant: top.restaurant,
+      menuItem: mi,
+      quantity: 1,
+      unitPrice: mi.price,
+      boxFee: mi.boxFee ?? 0,
+    }));
+
+    const topQuote = await handleStaticDemoRequest<CheckoutQuote>('/api/orders/quote', {
+      method: 'POST',
+      body: JSON.stringify({ useCoupon: true, items: cartItems }),
+    });
+    expect(topQuote.estimatedAfterCoupon).toBe(top.totalPrice);
+
+    const topOrder = await handleStaticDemoRequest<Order>('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify({
+        useCoupon: true,
+        address: '示范商圈 · 美食广场',
+        items: cartItems,
+      }),
+    });
+    expect(topOrder.total).toBe(top.totalPrice);
   });
 });

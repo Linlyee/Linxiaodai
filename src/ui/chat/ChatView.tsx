@@ -78,6 +78,23 @@ const THINKING_STAGES = [
   '正在剔除你的忌口并挑出 3 套最值方案…',
 ] as const;
 
+function renderInlineEmphasis(text: string, isUser = false) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong
+          key={idx}
+          className={isUser ? 'font-bold' : 'font-bold text-slate-900'}
+        >
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
 export function ChatView({
   messages,
   requirements,
@@ -468,7 +485,9 @@ export function ChatView({
                           )}
                         </div>
                       )}
-                      <div className="whitespace-pre-line">{message.content}</div>
+                      <div className="whitespace-pre-line">
+                        {renderInlineEmphasis(message.content, message.role === 'user')}
+                      </div>
                     </div>
                   )}
 

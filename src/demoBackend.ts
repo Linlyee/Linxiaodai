@@ -904,7 +904,7 @@ const DEMO_MENU_ITEMS: MenuItem[] = [
     stock: 99,
     isAvailable: true,
     boxFee: 0,
-    imageUrl: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=480&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=480&q=80',
   },
 
   // 6. 青禾谷物轻食碗
@@ -1072,7 +1072,7 @@ const DEMO_MENU_ITEMS: MenuItem[] = [
     stock: 99,
     isAvailable: true,
     boxFee: 0,
-    imageUrl: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=480&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=480&q=80',
   },
   {
     id: 'item-tea-3',
@@ -1798,6 +1798,13 @@ interface ComputedDeal {
   feeTag: FeeTag;
 }
 
+function isAddonOnlyItem(item: MenuItem): boolean {
+  return (
+    item.tags.some(t => /凑单/.test(t)) ||
+    /小菜|凑单|配菜/.test(item.category)
+  );
+}
+
 function buildBestDealForShop(
   restaurant: Restaurant,
   items: MenuItem[],
@@ -1807,9 +1814,11 @@ function buildBestDealForShop(
   if (!items.length) return null;
   const sprintCoupon = coupons.find(c => c.isExpiringSoon) || coupons[0] || null;
   const sorted = items.slice().sort((a, b) => b.salesCount - a.salesCount);
+  const nonAddon = sorted.filter(i => !isAddonOnlyItem(i));
+  const mainCandidates = nonAddon.length > 0 ? nonAddon : sorted;
   const candidates: ComputedDeal[] = [];
 
-  for (const main of sorted.slice(0, 4)) {
+  for (const main of mainCandidates.slice(0, 4)) {
     const comboSets: MenuItem[][] = [[main]];
     // 若未达起送或可卡点大额神券，自动配 1 个同店高口碑凑单菜
     const needMin = main.price < restaurant.minOrderAmount;
@@ -1915,13 +1924,14 @@ function dealToRecommendation(
   customReason?: string,
 ): RecommendationResult {
   const { restaurant, comboItems } = deal;
+  const displayRating = Number(comboItems[0]?.rating || restaurant.rating || 4.8).toFixed(1);
   const reason =
     customReason ||
     (deal.comboNote
       ? `${deal.comboNote}，券后预计到手约 ¥${deal.afterCouponTotal}（省 ¥${deal.savings}），约 ${restaurant.avgDeliveryTime} 分钟送达。`
       : deal.couponDiscount > 0
         ? `叠「${deal.appliedCoupon?.title || '美团神券'}」立减 ¥${deal.couponDiscount}，券后预计到手约 ¥${deal.afterCouponTotal}，${deal.feeTag.label}。`
-        : `${deal.feeTag.label}，预计到手约 ¥${deal.afterCouponTotal}，评分 ${restaurant.rating}，约 ${restaurant.avgDeliveryTime} 分钟送达。`);
+        : `${deal.feeTag.label}，预计到手约 ¥${deal.afterCouponTotal}，评分 ${displayRating}，约 ${restaurant.avgDeliveryTime} 分钟送达。`);
 
   return {
     restaurant,
@@ -2001,8 +2011,9 @@ function parsePromptRequirements(text: string, prev: ExtractedRequirements): Ext
   else if (/中辣/.test(text)) next.spiceLevel = 'medium';
   else if (/重辣|特辣|爆辣|嗜辣/.test(text)) next.spiceLevel = 'hot';
 
-  const timeMatch = text.match(/(\d{2})\s*分钟/);
+  const timeMatch = text.match(/(\d{1,2})\s*(?:分钟|min)/i);
   if (timeMatch) next.deliveryTimeLimit = Number(timeMatch[1]);
+  else if (/半小时|半个小时|30\s*分/.test(text)) next.deliveryTimeLimit = 30;
   else if (/快点|饿急|最快/.test(text)) next.deliveryTimeLimit = 25;
 
   const cuisines: string[] = [];
@@ -2058,6 +2069,8 @@ function generateRecommendations(
     if (!deal) continue;
 
     let rankScore = 100 - deal.afterCouponTotal * 1.6 + shop.rating * 8 + deal.couponDiscount * 1.4;
+    if (!deal.meetsMinOrder) rankScore -= 80;
+    if (isAddonOnlyItem(deal.primaryItem) && deal.comboItems.length === 1) rankScore -= 40;
     if (deal.feeTag.level === 'honest') rankScore += 12;
     if (deal.feeTag.level === 'assassin') rankScore -= 25;
     if (req.cuisines?.length && req.cuisines.some(c => shop.categories.some(sc => sc.includes(c) || c.includes(sc)))) {
@@ -2071,7 +2084,12 @@ function generateRecommendations(
   }
 
   scored.sort((a, b) => b.rankScore - a.rankScore);
-  return scored.slice(0, limit).map(s => dealToRecommendation(s.deal, req.budgetScope || 'delivered'));
+  const ready = scored.filter(s => s.deal.meetsMinOrder);
+  const picked =
+    ready.length >= limit
+      ? ready.slice(0, limit)
+      : [...ready, ...scored.filter(s => !s.deal.meetsMinOrder)].slice(0, limit);
+  return picked.map(s => dealToRecommendation(s.deal, req.budgetScope || 'delivered'));
 }
 
 // ---------------------------------------------------------------------------

@@ -969,6 +969,7 @@ export function CartDrawerContent({
   const addressRef = useRef<HTMLInputElement>(null);
   const smartAddonAnchorRef = useRef<HTMLDivElement>(null);
   const quoteSeqRef = useRef(0);
+  const submitLockRef = useRef(false);
   const keepReviewOnNextCartChangeRef = useRef(false);
   const stepRef = useRef<'edit' | 'review'>('edit');
   const usePersonalCouponRef = useRef(true);
@@ -1023,6 +1024,10 @@ export function CartDrawerContent({
   const isRealShopNow = Boolean(
     firstRestaurant?.sourceType === 'live_real' || quote?.restaurant?.sourceType === 'live_real',
   );
+  const isDemoShopNow = Boolean(
+    firstRestaurant?.sourceType === 'demo' || quote?.restaurant?.sourceType === 'demo',
+  );
+  const canEstimateCoupons = (meituanLoggedIn && isRealShopNow) || isDemoShopNow;
 
   const subtotal = items.reduce((sum, line) => sum + getLineUnitPrice(line) * line.quantity, 0);
   const estimatedBoxFee = items.reduce((sum, line) => sum + getLineBoxFee(line), 0);
@@ -1031,9 +1036,10 @@ export function CartDrawerContent({
   const minOrderGap = Math.max(0, (items[0]?.restaurant.minOrderAmount || 0) - subtotal);
   const total = Math.max(0, roundMoney(subtotal + estimatedBoxFee + deliveryFee - localPromo.discount));
   const localEligibleBase = Math.max(0, roundMoney(subtotal + estimatedBoxFee - localPromo.discount));
+  const localCouponThresholdBase = isDemoShopNow ? subtotal : localEligibleBase;
   const localPersonalCoupon =
-    meituanLoggedIn && isRealShopNow && usePersonalCoupon && personalCoupons.length > 0
-      ? evaluateLocalPersonalCoupon(localEligibleBase, total, firstRestaurant, personalCoupons)
+    canEstimateCoupons && usePersonalCoupon && personalCoupons.length > 0
+      ? evaluateLocalPersonalCoupon(localCouponThresholdBase, total, firstRestaurant, personalCoupons)
       : {
           appliedCoupon: null as MeituanCoupon | null,
           couponDiscount: 0,
@@ -1048,7 +1054,7 @@ export function CartDrawerContent({
   const isSimulateBusy = isSubmitting || isSimulatingOrder;
 
   useEffect(() => {
-    if (!meituanLoggedIn || !isRealShopNow) {
+    if (!canEstimateCoupons) {
       setPersonalCoupons([]);
       setCouponSyncNote('');
       return;
@@ -1064,7 +1070,7 @@ export function CartDrawerContent({
     return () => {
       cancelled = true;
     };
-  }, [meituanLoggedIn, isRealShopNow, couponRefreshKey]);
+  }, [canEstimateCoupons, couponRefreshKey]);
 
   const cartSignature = items
     .map(
@@ -1098,10 +1104,11 @@ export function CartDrawerContent({
         quote.nextCouponHint !== undefined ||
         quote.estimatedAfterCoupon !== undefined),
   );
+  const reviewCouponThresholdBase = isDemoShopNow ? reviewSubtotal : reviewEligibleBase;
   const reviewFallbackCoupon =
-    meituanLoggedIn && isRealShopNow && usePersonalCoupon && personalCoupons.length > 0
+    canEstimateCoupons && usePersonalCoupon && personalCoupons.length > 0
       ? evaluateLocalPersonalCoupon(
-          reviewEligibleBase,
+          reviewCouponThresholdBase,
           reviewTotal,
           quote?.restaurant ?? firstRestaurant,
           personalCoupons,
@@ -1114,19 +1121,19 @@ export function CartDrawerContent({
           estimatedAfterCoupon: reviewTotal,
         };
   const reviewAppliedCoupon =
-    meituanLoggedIn && isRealShopNow && usePersonalCoupon
+    canEstimateCoupons && usePersonalCoupon
       ? quoteHasCouponFields
         ? (quote?.appliedCoupon ?? null)
         : reviewFallbackCoupon.appliedCoupon
       : null;
   const reviewCouponDiscount =
-    meituanLoggedIn && isRealShopNow && usePersonalCoupon
+    canEstimateCoupons && usePersonalCoupon
       ? quoteHasCouponFields
         ? Math.max(0, quote?.couponDiscount ?? 0)
         : reviewFallbackCoupon.couponDiscount
       : 0;
   const reviewNextCouponHint =
-    meituanLoggedIn && isRealShopNow && usePersonalCoupon
+    canEstimateCoupons && usePersonalCoupon
       ? quoteHasCouponFields
         ? (quote?.nextCouponHint ?? null)
         : reviewFallbackCoupon.nextCouponHint
@@ -1619,7 +1626,7 @@ export function CartDrawerContent({
   };
 
   const handleSimulateCheckoutFromEdit = async () => {
-    if (isSimulateBusy || isQuoting) return;
+    if (submitLockRef.current || isSimulateBusy || isQuoting) return;
     setAddressTouched(true);
     setSubmitError('');
     setBridgeError('');
@@ -1629,6 +1636,7 @@ export function CartDrawerContent({
     }
     if (minOrderGap > 0) return;
 
+    submitLockRef.current = true;
     const seq = ++quoteSeqRef.current;
     setIsSimulatingOrder(true);
     try {
@@ -1661,6 +1669,7 @@ export function CartDrawerContent({
       const message = reason instanceof Error ? reason.message : '模拟下单没有提交成功，请稍后重试。';
       setSubmitError(`${message}，请检查后重试。`);
     } finally {
+      submitLockRef.current = false;
       if (seq === quoteSeqRef.current) {
         setIsSimulatingOrder(false);
       }
@@ -1668,7 +1677,7 @@ export function CartDrawerContent({
   };
 
   const placeOrder = async () => {
-    if (isSimulateBusy) return;
+    if (submitLockRef.current || isSimulateBusy) return;
     setAddressTouched(true);
     setSubmitError('');
     setBridgeError('');
@@ -1677,6 +1686,7 @@ export function CartDrawerContent({
       window.setTimeout(() => addressRef.current?.focus(), 60);
       return;
     }
+    submitLockRef.current = true;
     try {
       if (onSubmitOrder) {
         await onSubmitOrder(quotedItems, address.trim(), note.trim(), usePersonalCoupon);
@@ -1692,6 +1702,8 @@ export function CartDrawerContent({
       } else {
         setSubmitError(`${message}，请检查后重试。`);
       }
+    } finally {
+      submitLockRef.current = false;
     }
   };
 

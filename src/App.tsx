@@ -2237,7 +2237,7 @@ function CustomerWorkspace({
         );
       }
       setCart([]);
-      setOrders(previous => [order, ...previous]);
+      setOrders(previous => [order, ...previous.filter(item => item.id !== order.id)]);
       openDrawer('orders');
       setOrderNote('');
       showToast('订单已创建，点灵动岛或立即支付即可体验实时追踪');
