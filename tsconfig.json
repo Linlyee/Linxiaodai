@@ -20,6 +20,7 @@
     "src/main.tsx",
     "src/App.tsx",
     "src/api.ts",
+    "src/demoBackend.ts",
     "src/types/**/*.ts",
     "src/ui/**/*.ts",
     "src/ui/**/*.tsx",
