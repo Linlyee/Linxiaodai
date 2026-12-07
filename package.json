@@ -9,8 +9,7 @@
     "build": "vite build",
     "test": "vitest run",
     "preview": "vite preview --host 127.0.0.1",
-    "format": "prettier --write .",
-    "push": "node push-to-github.mjs"
+    "format": "prettier --write ."
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
