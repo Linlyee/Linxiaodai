@@ -25,9 +25,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { DiningSquadIcon, MeituanBagIcon } from '../NavIcons';
-import { humanizeErrorMessage } from '../../api';
+import { api } from '../../api';
 import type {
-  ApiResponse,
   ComboReason,
   ExtractedRequirements,
   HomeShowcaseCard,
@@ -116,7 +115,6 @@ function ShowcaseSkeletonGrid() {
 }
 
 const BASE_BUDGET_PRESETS = [15, 20, 25, 35] as const;
-const SHOWCASE_API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export interface LaunchpadUserPreferences {
   budgetMax?: number;
@@ -144,60 +142,7 @@ async function fetchHomeShowcaseWithAbort(
   mode: HomeShowcaseMode,
   signal: AbortSignal,
 ): Promise<HomeShowcaseResponse> {
-  if (signal.aborted) {
-    throw new DOMException('The operation was aborted.', 'AbortError');
-  }
-  const innerController = new AbortController();
-  let timedOut = false;
-  const onExternalAbort = () => innerController.abort(signal.reason);
-  signal.addEventListener('abort', onExternalAbort, { once: true });
-
-  const timeoutId = window.setTimeout(() => {
-    timedOut = true;
-    innerController.abort(new DOMException('Request timed out', 'AbortError'));
-  }, 12000);
-
-  try {
-    const qs = new URLSearchParams({ limit: String(limit), mode });
-    if (typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0) {
-      qs.set('maxPrice', String(maxPrice));
-    }
-    const response = await fetch(`${SHOWCASE_API_BASE}/api/home/showcase?${qs.toString()}`, {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      signal: innerController.signal,
-    });
-    let payload: ApiResponse<HomeShowcaseResponse>;
-    try {
-      payload = (await response.json()) as ApiResponse<HomeShowcaseResponse>;
-    } catch {
-      throw new Error('服务返回异常，请稍后重试');
-    }
-    if (!response.ok || !payload.success) {
-      throw new Error(humanizeErrorMessage(payload.error || '精选热菜加载失败，请稍后重试'));
-    }
-    return payload.data;
-  } catch (reason) {
-    const isAborted =
-      !timedOut &&
-      (signal.aborted ||
-        (reason instanceof DOMException && reason.name === 'AbortError') ||
-        (reason instanceof Error && reason.name === 'AbortError'));
-    if (isAborted) {
-      throw new DOMException('The operation was aborted.', 'AbortError');
-    }
-    if (timedOut) {
-      throw new Error('精选热菜加载超时，请稍后重试');
-    }
-    throw new Error(
-      reason instanceof Error
-        ? humanizeErrorMessage(reason.message)
-        : '精选热菜加载失败，请检查网络后重试',
-    );
-  } finally {
-    window.clearTimeout(timeoutId);
-    signal.removeEventListener('abort', onExternalAbort);
-  }
+  return api.homeShowcase(limit, maxPrice, mode, signal);
 }
 
 function mapPreferenceSpiceToMood(spiceLevel?: string): 'any' | 'spicy' | 'light' | null {

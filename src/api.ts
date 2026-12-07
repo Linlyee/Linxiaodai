@@ -896,34 +896,40 @@ export const api = {
       method: 'POST',
     });
   },
-  shopMenu(restaurantId: string, refresh = false) {
+  shopMenu(restaurantId: string, refresh = false, signal?: AbortSignal) {
     const query = refresh ? '?refresh=true' : '';
-    return request<ShopMenuResponse>(`/api/meituan/shop/${encodeURIComponent(restaurantId)}/menu${query}`);
+    return request<ShopMenuResponse>(
+      `/api/meituan/shop/${encodeURIComponent(restaurantId)}/menu${query}`,
+      signal ? { signal } : {},
+    );
   },
-  marketplaceFeed(params: {
-    platform?: string;
-    category?: string;
-    q?: string;
-    sort?:
-      | 'comprehensive'
-      | 'coupon_value'
-      | 'cheapest'
-      | 'sales'
-      | 'rating'
-      | 'speed'
-      | 'min_order'
-      | 'distance'
-      | string;
-    refresh?: boolean;
-    page?: number;
-    loadMore?: boolean;
-    freeDelivery?: boolean;
-    fastDelivery?: boolean;
-    highRating?: boolean;
-    hasDiscount?: boolean;
-    maxAfterCoupon?: number;
-    couponSprint?: boolean;
-  } = {}) {
+  marketplaceFeed(
+    params: {
+      platform?: string;
+      category?: string;
+      q?: string;
+      sort?:
+        | 'comprehensive'
+        | 'coupon_value'
+        | 'cheapest'
+        | 'sales'
+        | 'rating'
+        | 'speed'
+        | 'min_order'
+        | 'distance'
+        | string;
+      refresh?: boolean;
+      page?: number;
+      loadMore?: boolean;
+      freeDelivery?: boolean;
+      fastDelivery?: boolean;
+      highRating?: boolean;
+      hasDiscount?: boolean;
+      maxAfterCoupon?: number;
+      couponSprint?: boolean;
+    } = {},
+    signal?: AbortSignal,
+  ) {
     const qs = new URLSearchParams();
     if (params.platform) qs.set('platform', params.platform);
     if (params.category) qs.set('category', params.category);
@@ -945,7 +951,10 @@ export const api = {
     }
     if (params.couponSprint) qs.set('couponSprint', 'true');
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return request<MarketplaceFeedResponse>(`/api/marketplace/feed${suffix}`);
+    return request<MarketplaceFeedResponse>(
+      `/api/marketplace/feed${suffix}`,
+      signal ? { signal } : {},
+    );
   },
   aiConfig() {
     return request<import('./types').AiConfigResponse>('/api/ai/config');
@@ -978,7 +987,13 @@ export const api = {
       18000,
     );
   },
-  shopAddons(restaurantId: string, gap: number, excludeIds: string[] = [], limit = 5) {
+  shopAddons(
+    restaurantId: string,
+    gap: number,
+    excludeIds: string[] = [],
+    limit = 5,
+    signal?: AbortSignal,
+  ) {
     const qs = new URLSearchParams({
       gap: String(Math.max(0.5, Number(gap.toFixed(2)))),
       limit: String(limit),
@@ -988,9 +1003,15 @@ export const api = {
     }
     return request<import('./types').ShopAddonsResponse>(
       `/api/marketplace/shop/${encodeURIComponent(restaurantId)}/addons?${qs.toString()}`,
+      signal ? { signal } : {},
     );
   },
-  homeShowcase(limit = 6, maxPrice?: number, mode?: HomeShowcaseMode) {
+  homeShowcase(
+    limit = 6,
+    maxPrice?: number,
+    mode?: HomeShowcaseMode,
+    signal?: AbortSignal,
+  ) {
     const qs = new URLSearchParams({ limit: String(limit) });
     if (typeof maxPrice === 'number' && Number.isFinite(maxPrice) && maxPrice > 0) {
       qs.set('maxPrice', String(maxPrice));
@@ -998,6 +1019,9 @@ export const api = {
     if (mode) {
       qs.set('mode', mode);
     }
-    return request<import('./types').HomeShowcaseResponse>(`/api/home/showcase?${qs.toString()}`);
+    return request<import('./types').HomeShowcaseResponse>(
+      `/api/home/showcase?${qs.toString()}`,
+      signal ? { signal } : {},
+    );
   },
 };

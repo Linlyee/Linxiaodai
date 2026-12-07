@@ -30,14 +30,9 @@ import {
 } from 'lucide-react';
 import {
   api,
-  API_HEALTH_EVENT,
-  AUTH_EXPIRED_EVENT,
-  humanizeErrorMessage,
-  type ApiHealthDetail,
   type MarketplaceFeedResponse,
 } from '../../api';
 import type {
-  ApiResponse,
   CartItem,
   DiscountTier,
   MeituanCoupon,
@@ -81,14 +76,6 @@ const SORT_OPTIONS: Array<{ key: SortMode; label: string }> = [
   { key: 'min_order', label: '起送最低' },
 ];
 
-const MARKETPLACE_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-
-function emitMarketplaceApiHealth(detail: ApiHealthDetail) {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent<ApiHealthDetail>(API_HEALTH_EVENT, { detail }));
-  }
-}
-
 async function fetchMarketplaceFeedWithAbort(
   params: {
     platform?: string;
@@ -107,98 +94,7 @@ async function fetchMarketplaceFeedWithAbort(
   },
   signal: AbortSignal,
 ): Promise<MarketplaceFeedResponse> {
-  const qs = new URLSearchParams();
-  if (params.platform) qs.set('platform', params.platform);
-  if (params.category) qs.set('category', params.category);
-  if (params.q) qs.set('q', params.q);
-  if (params.sort) qs.set('sort', params.sort);
-  if (params.refresh) qs.set('refresh', 'true');
-  if (params.page && params.page > 0) qs.set('page', String(params.page));
-  if (params.loadMore) qs.set('loadMore', 'true');
-  if (params.freeDelivery) qs.set('freeDelivery', 'true');
-  if (params.fastDelivery) qs.set('fastDelivery', 'true');
-  if (params.highRating) qs.set('highRating', 'true');
-  if (params.hasDiscount) qs.set('hasDiscount', 'true');
-  if (params.couponSprint) qs.set('couponSprint', 'true');
-  if (
-    typeof params.maxAfterCoupon === 'number' &&
-    Number.isFinite(params.maxAfterCoupon) &&
-    params.maxAfterCoupon > 0
-  ) {
-    qs.set('maxAfterCoupon', String(params.maxAfterCoupon));
-  }
-  const suffix = qs.toString() ? `?${qs.toString()}` : '';
-
-  const isSlowFeed = Boolean(params.refresh || params.q || params.loadMore);
-  const timeoutMs = isSlowFeed ? 60000 : 12000;
-  const internalController = new AbortController();
-  let timedOut = false;
-
-  const onCallerAbort = () => internalController.abort();
-  if (signal.aborted) {
-    throw new DOMException('Aborted', 'AbortError');
-  }
-  signal.addEventListener('abort', onCallerAbort, { once: true });
-  const timeoutId = globalThis.setTimeout(() => {
-    timedOut = true;
-    internalController.abort();
-  }, timeoutMs);
-
-  let response: Response;
-  try {
-    response = await fetch(`${MARKETPLACE_API_BASE_URL}/api/marketplace/feed${suffix}`, {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      signal: internalController.signal,
-    });
-  } catch (reason) {
-    if (signal.aborted && !timedOut) {
-      throw new DOMException('Aborted', 'AbortError');
-    }
-    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    if (isOffline) {
-      emitMarketplaceApiHealth({ state: 'offline', message: '当前网络不可用' });
-    } else if (!(timedOut && isSlowFeed)) {
-      emitMarketplaceApiHealth({
-        state: 'degraded',
-        message: timedOut ? '请求超时' : '服务暂时不可达',
-      });
-    }
-    if (timedOut) {
-      throw new Error(
-        isSlowFeed
-          ? '美团直连响应超时，请稍后重试或检查美团窗口是否需要完成验证'
-          : '请求超时，请检查网络后重试',
-      );
-    }
-    throw new Error(
-      isOffline
-        ? '当前网络不可用，已为你保留现有内容'
-        : reason instanceof Error && /[\u4e00-\u9fa5]/.test(reason.message)
-          ? reason.message
-          : '暂时无法连接服务，请稍后重试',
-    );
-  } finally {
-    globalThis.clearTimeout(timeoutId);
-    signal.removeEventListener('abort', onCallerAbort);
-  }
-
-  if (response.status === 401 && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
-  }
-  emitMarketplaceApiHealth({ state: response.status >= 500 ? 'degraded' : 'online' });
-
-  let payload: ApiResponse<MarketplaceFeedResponse>;
-  try {
-    payload = (await response.json()) as ApiResponse<MarketplaceFeedResponse>;
-  } catch {
-    emitMarketplaceApiHealth({ state: 'degraded', message: '服务返回异常' });
-    throw new Error('服务返回异常，请稍后重试');
-  }
-  if (!response.ok || !payload.success) {
-    throw new Error(humanizeErrorMessage(payload.error || '加载美团门店列表失败，请重试'));
-  }
-  return payload.data;
+  return api.marketplaceFeed(params, signal);
 }
 
 function hasSelectableSpecs(item: MenuItem): boolean {

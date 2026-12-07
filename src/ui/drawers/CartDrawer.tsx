@@ -26,13 +26,10 @@ import {
 } from 'lucide-react';
 import {
   api,
-  AUTH_EXPIRED_EVENT,
-  humanizeErrorMessage,
   type MeituanCartHandoffEntry,
   type MeituanCartHandoffResponse,
 } from '../../api';
 import type {
-  ApiResponse,
   CartItem,
   CheckoutQuote,
   DiscountTier,
@@ -91,8 +88,6 @@ function hasSelectableSpecs(item: MenuItem): boolean {
   return (item.specs?.skus?.length ?? 0) > 1 || (item.specs?.attrs?.length ?? 0) > 0;
 }
 
-const CART_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-
 async function fetchShopAddonsWithAbort(
   restaurantId: string,
   gap: number,
@@ -100,29 +95,7 @@ async function fetchShopAddonsWithAbort(
   limit: number,
   signal: AbortSignal,
 ): Promise<ShopAddonsResponse> {
-  const qs = new URLSearchParams({
-    gap: String(Math.max(0.5, Number(gap.toFixed(2)))),
-    limit: String(limit),
-  });
-  if (excludeIds.length > 0) {
-    qs.set('excludeIds', excludeIds.join(','));
-  }
-  const response = await fetch(
-    `${CART_API_BASE_URL}/api/marketplace/shop/${encodeURIComponent(restaurantId)}/addons?${qs.toString()}`,
-    {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      signal,
-    },
-  );
-  if (response.status === 401 && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
-  }
-  const payload = (await response.json()) as ApiResponse<ShopAddonsResponse>;
-  if (!response.ok || !payload.success) {
-    throw new Error(humanizeErrorMessage(payload.error || '加载凑单推荐失败'));
-  }
-  return payload.data;
+  return api.shopAddons(restaurantId, gap, excludeIds, limit, signal);
 }
 
 function formatHandoffEntry(entry: MeituanCartHandoffEntry): string {

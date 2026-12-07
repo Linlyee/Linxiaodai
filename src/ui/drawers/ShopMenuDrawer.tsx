@@ -32,9 +32,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { api, AUTH_EXPIRED_EVENT, humanizeErrorMessage, type ShopMenuResponse } from '../../api';
+import { api, type ShopMenuResponse } from '../../api';
 import type {
-  ApiResponse,
   BestShopCoupon,
   CartItem,
   DiscountTier,
@@ -70,8 +69,6 @@ import {
   useHasHover,
 } from '../primitives';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-
 /**
  * 带 AbortSignal 支持的门店菜单拉取：切换门店、重复刷新或关闭抽屉时立刻取消在途旧请求。
  */
@@ -80,60 +77,7 @@ async function fetchShopMenuWithAbort(
   forceRefresh: boolean,
   externalSignal: AbortSignal,
 ): Promise<ShopMenuResponse> {
-  if (externalSignal.aborted) {
-    throw new DOMException('The operation was aborted.', 'AbortError');
-  }
-  const query = forceRefresh ? '?refresh=true' : '';
-  const path = `/api/meituan/shop/${encodeURIComponent(restaurantId)}/menu${query}`;
-  const controller = new AbortController();
-  let timedOut = false;
-
-  const onExternalAbort = () => {
-    controller.abort(externalSignal.reason);
-  };
-  externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-  const timeoutId = globalThis.setTimeout(() => {
-    timedOut = true;
-    controller.abort(new DOMException('Request timed out', 'AbortError'));
-  }, 60000);
-
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-    });
-  } catch (reason) {
-    if (!timedOut && externalSignal.aborted) {
-      throw new DOMException('The operation was aborted.', 'AbortError');
-    }
-    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    if (timedOut) {
-      throw new Error('美团直连响应超时，请稍后重试或检查美团窗口是否需要完成验证');
-    }
-    throw new Error(
-      isOffline ? '当前网络不可用，已为你保留现有内容' : '暂时无法连接服务，请稍后重试',
-    );
-  } finally {
-    globalThis.clearTimeout(timeoutId);
-    externalSignal.removeEventListener('abort', onExternalAbort);
-  }
-
-  if (response.status === 401 && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
-  }
-
-  let payload: ApiResponse<ShopMenuResponse>;
-  try {
-    payload = (await response.json()) as ApiResponse<ShopMenuResponse>;
-  } catch {
-    throw new Error('服务返回异常，请稍后重试');
-  }
-  if (!response.ok || !payload.success) {
-    throw new Error(humanizeErrorMessage(payload.error || '加载门店菜单失败，请稍后重试'));
-  }
-  return payload.data;
+  return api.shopMenu(restaurantId, forceRefresh, externalSignal);
 }
 
 function extractAttrValueText(raw: unknown): string {
